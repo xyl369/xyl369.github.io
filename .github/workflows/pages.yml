@@ -1,0 +1,49 @@
+name: Publish static pages
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prepare a fixed revision of the public site
+        shell: bash
+        env:
+          SOURCE: ${{ secrets.SITE_SOURCE }}
+          SECTION: ${{ secrets.SITE_DIRECTORY }}
+          REVISION: ${{ secrets.SITE_REVISION }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_-]+$ ]]
+          [[ "$SECTION" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git init -q snapshot
+          git -C snapshot fetch -q --depth=1 --no-tags "https://github.com/$SOURCE.git" "$REVISION"
+          test "$(git -C snapshot rev-parse FETCH_HEAD)" = "$REVISION"
+          git -C snapshot ls-tree -r FETCH_HEAD | awk '$1 != "100644" && $1 != "100755" {exit 1}'
+          mkdir -p "_site/$SECTION"
+          git -C snapshot archive FETCH_HEAD | tar -x -C "_site/$SECTION"
+          test -s "_site/$SECTION/index.html"
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub Pages</title><p>Use the full page address to open this site.</p></html>' > _site/index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          include-hidden-files: true
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
