@@ -1,0 +1,31 @@
+{
+  "name": "成都早餐店 · 点击算账",
+  "short_name": "早餐算账",
+  "description": "纯点击离线算账收银台，无需电脑、无需联网、永久可用",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3EDE3",
+  "theme_color": "#1F1612",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
